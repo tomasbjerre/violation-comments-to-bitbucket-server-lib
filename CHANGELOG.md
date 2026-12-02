@@ -1,3 +1,15 @@
+## 3.2.5 (2026-11-28)
+
+### Dependency updates
+
+- update dependency gradle to v9.9.3 (#38) ([b8375](https://github.com/tomasbjerre/violation-comments-to-bitbucket-server-lib/commit/b83751562bd01d8) renovate[bot])  
+- update dependency gradle to v9.9.2 (#37) ([83e00](https://github.com/tomasbjerre/violation-comments-to-bitbucket-server-lib/commit/83e00a1b138b0c0) renovate[bot])  
+- update dependency tools.jackson.core:jackson-databind to v3.3.0 (#36) ([004d4](https://github.com/tomasbjerre/violation-comments-to-bitbucket-server-lib/commit/004d4537995070c) renovate[bot])  
+- update dependency gradle to v9.9.1 (#35) ([abb9c](https://github.com/tomasbjerre/violation-comments-to-bitbucket-server-lib/commit/abb9c722570bf91) renovate[bot])  
+- update dependency net.minidev:json-smart to v2.6.1 (#34) ([98e82](https://github.com/tomasbjerre/violation-comments-to-bitbucket-server-lib/commit/98e824490632993) renovate[bot])  
+- update dependency gradle to v9.9.0 (#33) ([e6e07](https://github.com/tomasbjerre/violation-comments-to-bitbucket-server-lib/commit/e6e07dce4d178c8) renovate[bot])  
+- update dependency se.bjurr.violations:violation-comments-lib to v1.111.3 (#32) ([a3080](https://github.com/tomasbjerre/violation-comments-to-bitbucket-server-lib/commit/a308027cbc72c8a) renovate[bot])  
+- update plugin se.bjurr.gradle.bundle-jar to v2.4.5 (#31) ([b66ae](https://github.com/tomasbjerre/violation-comments-to-bitbucket-server-lib/commit/b66aef8bd382079) renovate[bot])  
 ## 3.2.4 (2026-10-24)
 
 ### Dependency updates
