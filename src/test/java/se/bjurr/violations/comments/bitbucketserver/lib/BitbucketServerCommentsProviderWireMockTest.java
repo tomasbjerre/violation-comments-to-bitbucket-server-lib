@@ -9,6 +9,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.put;
 import static com.github.tomakehurst.wiremock.client.WireMock.putRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlMatching;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
 import static se.bjurr.violations.comments.bitbucketserver.lib.ViolationCommentsToBitbucketServerApi.violationCommentsToBitbucketServerApi;
@@ -41,15 +42,14 @@ import se.bjurr.violations.lib.ViolationsLogger;
  *
  * <p>The activity-feed fixture ({@code pull-request-comments-all-two.json}, at the classpath root)
  * is an unmodified response the repository already had, captured from a real local Bitbucket Server
- * instance. Nothing in this test run could reach the private Bitbucket Server instance this work
- * was requested against, and the "resolve a task" behavior added in PR #18
- * (https://github.com/tomasbjerre/violation-comments-to-bitbucket-server-lib/pull/18) is new, so
- * there was no existing real capture of a comment thread with a task attached. The fixtures under
- * {@code src/test/resources/bitbucket} that involve tasks were instead built field-for-field from
- * Atlassian's official Bitbucket Server REST API documentation
- * (https://docs.atlassian.com/bitbucket-server/rest/7.21.0/bitbucket-rest.html, resource {@code
- * /rest/api/1.0/tasks}), cross-checked against {@code BitbucketServerClientTest#testResolveTask()}
- * for the exact request body the client sends.
+ * instance. Nothing in this test run could reach a private Bitbucket Server instance, and the task
+ * fixtures under {@code src/test/resources/bitbucket} were instead built field-for-field from
+ * Atlassian's official Bitbucket Server REST API documentation for version 1000+ (Bitbucket Server
+ * 9.4 removed the earlier {@code /rest/api/1.0/tasks} resource, replacing a "task" with a reply
+ * comment carrying {@code severity: BLOCKER}: see
+ * https://developer.atlassian.com/server/bitbucket/rest/v1000/api-group-pull-requests/), cross-
+ * checked against {@code BitbucketServerClientTest#testResolveTask()} for the exact request body
+ * the client sends.
  */
 class BitbucketServerCommentsProviderWireMockTest {
 
@@ -58,7 +58,7 @@ class BitbucketServerCommentsProviderWireMockTest {
   private static final int PR_ID = 1;
   private static final String PR_PATH =
       "/rest/api/1.0/projects/" + PROJECT + "/repos/" + REPO + "/pull-requests/" + PR_ID;
-  private static final String TASKS_PATH = "/rest/api/1.0/tasks";
+  private static final String BLOCKER_COMMENTS_PATH = PR_PATH + "/blocker-comments";
 
   @RegisterExtension static WireMockExtension wireMock = WireMockExtension.newInstance().build();
 
@@ -146,7 +146,7 @@ class BitbucketServerCommentsProviderWireMockTest {
         deleteRequestedFor(urlPathEqualTo(PR_PATH + "/comments/22"))
             .withQueryParam(
                 "version", com.github.tomakehurst.wiremock.client.WireMock.equalTo("0")));
-    this.wireMock.verify(0, putRequestedFor(urlPathEqualTo(TASKS_PATH + "/5")));
+    this.wireMock.verify(0, putRequestedFor(urlMatching(BLOCKER_COMMENTS_PATH + "/.*")));
   }
 
   @Test
@@ -155,7 +155,7 @@ class BitbucketServerCommentsProviderWireMockTest {
         get(urlPathEqualTo(PR_PATH + "/comments/23"))
             .willReturn(okJson(fixture("comment-23-with-task-on-reply.json"))));
     this.wireMock.stubFor(
-        put(urlPathEqualTo(TASKS_PATH + "/5")) //
+        put(urlPathEqualTo(BLOCKER_COMMENTS_PATH + "/41")) //
             .willReturn(okJson(fixture("resolve-task-response.json"))));
 
     final BitbucketServerCommentsProvider provider = this.newProvider(this.newApi());
@@ -164,8 +164,8 @@ class BitbucketServerCommentsProviderWireMockTest {
     provider.removeComments(List.of(comment));
 
     final String resolveBody =
-        this.lastRequestBodyDecoded(putRequestedFor(urlPathEqualTo(TASKS_PATH + "/5")));
-    assertThat(resolveBody).isEqualTo("{ \"state\": \"RESOLVED\" }");
+        this.lastRequestBodyDecoded(putRequestedFor(urlPathEqualTo(BLOCKER_COMMENTS_PATH + "/41")));
+    assertThat(resolveBody).isEqualTo("{ \"state\": \"RESOLVED\", \"version\": 0 }");
     this.wireMock.verify(0, deleteRequestedFor(urlPathEqualTo(PR_PATH + "/comments/23")));
     this.wireMock.verify(0, deleteRequestedFor(urlPathEqualTo(PR_PATH + "/comments/41")));
   }
@@ -191,7 +191,7 @@ class BitbucketServerCommentsProviderWireMockTest {
         post(urlPathEqualTo(PR_PATH + "/comments")) //
             .willReturn(okJson(fixture("create-comment-response.json"))));
     this.wireMock.stubFor(
-        post(urlPathEqualTo(TASKS_PATH)) //
+        post(urlPathEqualTo(BLOCKER_COMMENTS_PATH)) //
             .willReturn(okJson(fixture("create-task-response.json"))));
 
     final ViolationCommentsToBitbucketServerApi api =
@@ -211,9 +211,8 @@ class BitbucketServerCommentsProviderWireMockTest {
                 + " \"fileType\": \"TO\", \"path\": \"src/main/java/com/test/SomeClass.java\" }}");
 
     final String taskBody =
-        this.lastRequestBodyDecoded(postRequestedFor(urlPathEqualTo(TASKS_PATH)));
+        this.lastRequestBodyDecoded(postRequestedFor(urlPathEqualTo(BLOCKER_COMMENTS_PATH)));
     assertThat(taskBody)
-        .isEqualTo(
-            "{ \"anchor\": { \"id\": 50, \"type\": \"COMMENT\" }, \"text\": \"[Violation] SomeClass.java L5\" }");
+        .isEqualTo("{ \"parent\": { \"id\": 50 }, \"text\": \"[Violation] SomeClass.java L5\" }");
   }
 }

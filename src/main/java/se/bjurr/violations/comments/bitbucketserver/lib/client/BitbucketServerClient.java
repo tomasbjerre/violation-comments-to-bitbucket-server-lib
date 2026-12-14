@@ -268,18 +268,30 @@ public class BitbucketServerClient {
         null);
   }
 
+  /**
+   * Bitbucket Server 9.4 removed the flat {@code /rest/api/1.0/tasks} endpoints in favour of {@code
+   * .../pull-requests/{pullRequestId}/blocker-comments}: a task is now just a regular pull request
+   * comment with {@code severity: BLOCKER}, created/updated/removed through that path instead of a
+   * separate "task" resource. Updating or removing one requires its current {@code version}, which
+   * {@link BitbucketServerTask} already carries from when it was parsed out of a comment's replies
+   * (see {@link #toBitbucketServerTasks(List)}).
+   */
   public void removeTask(final BitbucketServerTask task) {
     this.doInvokeUrl(
-        this.getBitbucketServerApiBase() + "/tasks/" + task.getId(),
+        this.getBitbucketServerPullRequestBase()
+            + "/blocker-comments/"
+            + task.getId()
+            + "?version="
+            + task.getVersion(),
         BitbucketServerInvoker.Method.DELETE,
         null);
   }
 
   public void resolveTask(final BitbucketServerTask task) {
     this.doInvokeUrl(
-        this.getBitbucketServerApiBase() + "/tasks/" + task.getId(),
+        this.getBitbucketServerPullRequestBase() + "/blocker-comments/" + task.getId(),
         BitbucketServerInvoker.Method.PUT,
-        "{ \"state\": \"RESOLVED\" }");
+        "{ \"state\": \"RESOLVED\", \"version\": " + task.getVersion() + " }");
   }
 
   public void commentCreateTask(
@@ -287,15 +299,18 @@ public class BitbucketServerClient {
     final String changedFileName = new File(changedFile).getName();
 
     final String taskPostContent =
-        "{ \"anchor\": { \"id\": "
+        "{ \"parent\": { \"id\": "
             + comment.getId()
-            + ", \"type\": \"COMMENT\" }, \"text\": \"[Violation] "
+            + " }, \"text\": \"[Violation] "
             + changedFileName
             + " L"
             + line
             + "\" }";
 
-    this.doInvokeUrl(this.getBitbucketServerApiBase() + "/tasks", Method.POST, taskPostContent);
+    this.doInvokeUrl(
+        this.getBitbucketServerPullRequestBase() + "/blocker-comments",
+        Method.POST,
+        taskPostContent);
   }
 
   String safeJson(final String message) {
@@ -320,19 +335,13 @@ public class BitbucketServerClient {
       throw new NullPointerException("id");
     }
 
-    List<Map<?, ?>> tasks = new ArrayList<>();
-    final List<?> jsonArrayTasks = (JSONArray) parsed.get("tasks");
-    if (jsonArrayTasks != null) {
-      tasks = Arrays.asList(jsonArrayTasks.toArray(new Map<?, ?>[0]));
-    }
-
     List<Map<?, ?>> subComments = new ArrayList<>();
     final List<?> jsonArraySubComments = (JSONArray) parsed.get("comments");
     if (jsonArraySubComments != null) {
       subComments = Arrays.asList(jsonArraySubComments.toArray(new Map<?, ?>[0]));
     }
 
-    final List<BitbucketServerTask> bitbucketServerTasks = this.toBitbucketServerTasks(tasks);
+    final List<BitbucketServerTask> bitbucketServerTasks = this.toBitbucketServerTasks(subComments);
     final List<BitbucketServerComment> bitbucketServerSubComments =
         this.toBitbucketServerComments(subComments);
 
@@ -346,19 +355,33 @@ public class BitbucketServerClient {
     return comment;
   }
 
-  private List<BitbucketServerTask> toBitbucketServerTasks(final List<Map<?, ?>> parsed) {
+  /**
+   * Bitbucket Server 9.4 removed the flat {@code /rest/api/1.0/tasks} resource, along with the
+   * {@code tasks} field it used to populate on a comment's JSON. A task is now just a reply comment
+   * with {@code severity: "BLOCKER"}, so an open task is any sub-comment with that severity whose
+   * {@code state} is not {@code RESOLVED}.
+   */
+  private List<BitbucketServerTask> toBitbucketServerTasks(final List<Map<?, ?>> subComments) {
     final List<BitbucketServerTask> bitbucketServerTasks = new ArrayList<>();
 
-    for (final Map<?, ?> parsedTask : parsed) {
-      bitbucketServerTasks.add(this.toBitbucketServerTask(parsedTask));
+    for (final Map<?, ?> subComment : subComments) {
+      if (this.isOpenTask(subComment)) {
+        bitbucketServerTasks.add(this.toBitbucketServerTask(subComment));
+      }
     }
 
     return bitbucketServerTasks;
   }
 
+  private boolean isOpenTask(final Map<?, ?> subComment) {
+    return "BLOCKER".equals(subComment.get("severity"))
+        && !"RESOLVED".equals(subComment.get("state"));
+  }
+
   private BitbucketServerTask toBitbucketServerTask(final Map<?, ?> parsed) {
     final Integer id = (Integer) parsed.get("id");
     final String text = (String) parsed.get("text");
-    return new BitbucketServerTask(id, text);
+    final Integer version = (Integer) parsed.get("version");
+    return new BitbucketServerTask(id, text, version);
   }
 }
