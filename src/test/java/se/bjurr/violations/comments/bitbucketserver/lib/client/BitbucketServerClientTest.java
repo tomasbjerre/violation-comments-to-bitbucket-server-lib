@@ -269,13 +269,26 @@ public class BitbucketServerClientTest {
 
   @Test
   public void testResolveTask() {
-    this.sut.resolveTask(new BitbucketServerTask(42, "please double check this"));
+    this.sut.resolveTask(new BitbucketServerTask(42, "please double check this", 7));
 
     assertThat(this.invokedMethod) //
         .isEqualTo(Method.PUT);
-    assertThat(this.invoked).isEqualTo("bitbucketServerBaseUrl/rest/api/1.0/tasks/42");
+    assertThat(this.invoked)
+        .isEqualTo(
+            "bitbucketServerBaseUrl/rest/api/1.0/projects/bitbucketServerProject/repos/bitbucketServerRepo/pull-requests/1/blocker-comments/42");
     assertThat(this.invokedPostContent) //
-        .isEqualTo("{ \"state\": \"RESOLVED\" }");
+        .isEqualTo("{ \"state\": \"RESOLVED\", \"version\": 7 }");
+  }
+
+  @Test
+  public void testRemoveTask() {
+    this.sut.removeTask(new BitbucketServerTask(42, "please double check this", 7));
+
+    assertThat(this.invokedMethod) //
+        .isEqualTo(Method.DELETE);
+    assertThat(this.invoked)
+        .isEqualTo(
+            "bitbucketServerBaseUrl/rest/api/1.0/projects/bitbucketServerProject/repos/bitbucketServerRepo/pull-requests/1/blocker-comments/42?version=7");
   }
 
   @Test
@@ -287,10 +300,11 @@ public class BitbucketServerClientTest {
 
     assertThat(this.invokedMethod) //
         .isEqualTo(Method.POST);
-    assertThat(this.invoked).isEqualTo("bitbucketServerBaseUrl/rest/api/1.0/tasks");
-    assertThat(this.invokedPostContent)
+    assertThat(this.invoked)
         .isEqualTo(
-            "{ \"anchor\": { \"id\": 50, \"type\": \"COMMENT\" }, \"text\": \"[Violation] SomeClass.java L5\" }");
+            "bitbucketServerBaseUrl/rest/api/1.0/projects/bitbucketServerProject/repos/bitbucketServerRepo/pull-requests/1/blocker-comments");
+    assertThat(this.invokedPostContent)
+        .isEqualTo("{ \"parent\": { \"id\": 50 }, \"text\": \"[Violation] SomeClass.java L5\" }");
     // A stray trailing '}' here previously made this invalid JSON, so the request would be
     // silently rejected by a real server (BitbucketServerInvoker only logs non-2xx responses).
     assertThatCode(() -> JsonPath.parse(this.invokedPostContent).json()) //
