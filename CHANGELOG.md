@@ -1,3 +1,22 @@
+## 3.2.6 (2026-12-14)
+
+### Bug Fixes
+
+-  migrate task create/resolve/remove to the blocker-comments API ([93cb1](https://github.com/tomasbjerre/violation-comments-to-bitbucket-server-lib/commit/93cb139f5b1efb8) Tomas Bjerre)  
+
+### Dependency updates
+
+- update dependency gradle to v9.9.4 (#41) ([deb62](https://github.com/tomasbjerre/violation-comments-to-bitbucket-server-lib/commit/deb6230b984ef0d) renovate[bot])  
+- update dependency se.bjurr.violations:violation-comments-lib to v1.111.4 (#40) ([6ea8c](https://github.com/tomasbjerre/violation-comments-to-bitbucket-server-lib/commit/6ea8c5aade36979) renovate[bot])  
+### Other changes
+
+**Merge pull request #42 from tomasbjerre/fix/issue-88-blocker-comments-api**
+
+* fix: migrate task create/resolve/remove to the blocker-comments API 
+
+[9fd9b](https://github.com/tomasbjerre/violation-comments-to-bitbucket-server-lib/commit/9fd9b3295da115e) Tomas Bjerre *2026-12-14 11:12:24*
+
+
 ## 3.2.5 (2026-11-28)
 
 ### Dependency updates
