@@ -47,9 +47,9 @@ import se.bjurr.violations.lib.ViolationsLogger;
  * Atlassian's official Bitbucket Server REST API documentation for version 1000+ (Bitbucket Server
  * 9.4 removed the earlier {@code /rest/api/1.0/tasks} resource, replacing a "task" with a reply
  * comment carrying {@code severity: BLOCKER}: see
- * https://developer.atlassian.com/server/bitbucket/rest/v1000/api-group-pull-requests/), cross-
- * checked against {@code BitbucketServerClientTest#testResolveTask()} for the exact request body
- * the client sends.
+ * https://developer.atlassian.com/server/bitbucket/rest/v1000/api-group-pull-requests/),
+ * cross-checked against {@code BitbucketServerClientTest#testResolveTask()} for the exact request
+ * body the client sends.
  */
 class BitbucketServerCommentsProviderWireMockTest {
 
